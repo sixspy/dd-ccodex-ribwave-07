@@ -95,10 +95,25 @@ CREATE TABLE IF NOT EXISTS tx_power (
     sampled_at TEXT NOT NULL
 );
 
+-- 带号排他裁定（切口 7，甲路径：首达先占）。
+-- 一个带号只允许一行：首达编码器在这里抢到唯一行后才许入正式播出册，
+-- 晚到的冲突流在这张表上撞唯一约束，当场硬拒，连废组草稿都不写。
+CREATE TABLE IF NOT EXISTS lane_claims (
+    id INTEGER PRIMARY KEY,
+    reel_no TEXT NOT NULL UNIQUE,
+    reel_id INTEGER NOT NULL UNIQUE,
+    encoder_lane TEXT NOT NULL,
+    badge TEXT NOT NULL,
+    pi_hex TEXT NOT NULL,
+    claimed_at TEXT NOT NULL,
+    FOREIGN KEY (reel_id) REFERENCES incoming_reels(id)
+);
+
 CREATE INDEX IF NOT EXISTS ix_reels_time ON incoming_reels(received_at);
 CREATE INDEX IF NOT EXISTS ix_air_pi ON on_air_slots(pi_hex, aired_at);
 CREATE INDEX IF NOT EXISTS ix_session_exp ON session_tokens(expires_at);
 CREATE INDEX IF NOT EXISTS ix_power_site ON tx_power(site_code, sampled_at);
+CREATE INDEX IF NOT EXISTS ix_lane_claims_time ON lane_claims(claimed_at);
 """
 
 
@@ -115,8 +130,16 @@ class DeskConnection:
 
     def __enter__(self) -> DeskConnection:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._con = sqlite3.connect(self.path)
+        self._con = sqlite3.connect(self.path, timeout=30.0)
         self._con.row_factory = sqlite3.Row
+        # WAL 允许读写并发；busy_timeout 让撞锁的连接等而不是立刻抛 locked，
+        # 配合 lane_claims 的唯一约束，跨进程并发也由数据库这一层兜底裁定。
+        # WAL 下 synchronous=NORMAL 仍保证事务耐久（只在 checkpoint 处 fsync，
+        # 崩溃不丢已提交事务、不损坏库），把每次提交从强制 fsync 里解放出来，
+        # 否则高并发下尾延迟会被逐次刷盘拖垮。
+        self._con.execute("PRAGMA journal_mode = WAL")
+        self._con.execute("PRAGMA synchronous = NORMAL")
+        self._con.execute("PRAGMA busy_timeout = 30000")
         self._con.execute("PRAGMA foreign_keys = ON")
         self._con.executescript(SCHEMA)
         return self

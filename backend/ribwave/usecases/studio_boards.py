@@ -13,6 +13,7 @@ from ribwave.domain.ps_buffer import PsBuffer
 from ribwave.domain.radiotext import RtBuffer
 from ribwave.repos.air_repo import AirRepo
 from ribwave.repos.base import DeskConnection
+from ribwave.repos.lane_claim_repo import LaneClaimRepo
 from ribwave.repos.pi_repo import PiRepo
 from ribwave.repos.power_repo import PowerRepo
 from ribwave.repos.reel_repo import ReelRepo
@@ -27,6 +28,7 @@ class StudioBoards:
         self.scrap = ScrapRepo()
         self.power = PowerRepo()
         self.programs = PiRepo()
+        self.claims = LaneClaimRepo()
 
     def reel_timeline(self) -> list[dict]:
         with DeskConnection(self.settings.db_path) as con:
@@ -58,6 +60,38 @@ class StudioBoards:
     def power_needles(self) -> list[dict]:
         with DeskConnection(self.settings.db_path) as con:
             return [needle.as_dict() for needle in self.power.list_latest(con)]
+
+    def lane_claims(self) -> list[dict]:
+        """功率独占标的数据源：每个带号恰好一条独占裁定，绝无双边同时可播。"""
+        with DeskConnection(self.settings.db_path) as con:
+            claims = self.claims.list_claims(con)
+            # 正式播出册里同一带号出现几条？首达先占下恒为 1，大于 1 即双影落账。
+            air_counts = {
+                str(row["reel_no"]): int(row["n"])
+                for row in con.all(
+                    """
+                    SELECT r.reel_no AS reel_no, COUNT(s.id) AS n
+                    FROM lane_claims c
+                    JOIN incoming_reels r ON r.id = c.reel_id
+                    LEFT JOIN on_air_slots s ON s.reel_id = r.id
+                    GROUP BY r.reel_no
+                    """
+                )
+            }
+        view: list[dict] = []
+        for claim in claims:
+            view.append(
+                {
+                    "reel_no": str(claim["reel_no"]),
+                    "encoder_lane": str(claim["encoder_lane"]),
+                    "badge": str(claim["badge"]),
+                    "pi_hex": str(claim["pi_hex"]),
+                    "claimed_at": str(claim["claimed_at"]),
+                    "air_slots": air_counts.get(str(claim["reel_no"]), 0),
+                    "exclusive": air_counts.get(str(claim["reel_no"]), 0) <= 1,
+                }
+            )
+        return view
 
 
 def _assemble(slots: list[AirSlot]) -> tuple[dict[str, PsBuffer], dict[str, AfPlan], dict[tuple[str, str], RtBuffer]]:

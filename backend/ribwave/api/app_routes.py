@@ -76,6 +76,11 @@ def build_router(settings: Settings):
         del staff
         return boards.power_needles()
 
+    @router.get("/api/studio/lanes")
+    def studio_lanes(staff: dict = Depends(require_staff)) -> list:
+        del staff
+        return boards.lane_claims()
+
     return router
 
 

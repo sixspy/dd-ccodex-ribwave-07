@@ -2,7 +2,7 @@
 
 切口正文在 `backend/ribwave/rds/cuts/`。`backend/ribwave/cuts/` 里的同名文件只转给目录扫描，方便 `catalog.py` 按文件名发现，不另写一份写死的清单。
 
-这些模块没有接进推进。分组预览现在会拦住校验失败、组型偏移错位、未进目录的节目识别、越界交替频率，以及高过执照的功率针。下面写的是还没打开的潜伏故障。
+这些模块没有接进推进。分组预览现在会拦住校验失败、组型偏移错位、未进目录的节目识别、越界交替频率，以及高过执照的功率针。下面写的是还没打开的潜伏故障。切口 7 已按甲路径（首达先占）接线，见 `docs/adr-07-encoder-lane.md`。
 
 | # | 切口 | 模块 | 现状 |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@
 | 4 | AF列表截断 | `rds/cuts/cut_04_af_trunc.py` | 未接线 |
 | 5 | CT时钟组回绕 | `rds/cuts/cut_05_ct_wrap.py` | 未接线 |
 | 6 | TMC事件体畸形 | `rds/cuts/cut_06_tmc_body.py` | 未接线 |
-| 7 | 双编码器争用 | `rds/cuts/cut_07_encoder_lane.py` | 未接线 |
+| 7 | 双编码器争用 | `rds/cuts/cut_07_encoder_lane.py` | **已接线（甲路径首达先占）** |
 | 8 | 节目名半截 | `rds/cuts/cut_08_ps_half.py` | 未接线 |
 | 9 | 交替频率越界 | `rds/cuts/cut_09_af_range.py` | 未接线 |
 | 10 | 版本戳未登记 | `rds/cuts/cut_10_version_stamp.py` | 未接线 |

@@ -216,6 +216,26 @@ textarea { min-height: 96px; resize: vertical; }
 }
 .needle.hot .well span { background: var(--coral); }
 .needle.hot header span { color: var(--coral); }
+.claim {
+  margin: 0 12px 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--teal);
+}
+.claim header { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.claim .sub { margin-top: 4px; }
+.claim-tag {
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--teal-ink);
+  background: var(--teal);
+  white-space: nowrap;
+}
+.claim-tag.off { background: var(--coral); color: #2a1410; }
+.claim.clash { border-left-color: var(--coral); }
 .slot-card, .scrap-card { padding-left: 10px; }
 .freq { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .freq i {

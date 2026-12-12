@@ -13,6 +13,7 @@ createApp({
     const onAir = ref([]);
     const scrap = ref([]);
     const power = ref([]);
+    const laneClaims = ref([]);
     const preview = ref(null);
     const selectedId = ref(0);
     const form = ref({ reel_no: "JW-LIVE-01", hex_body: "", note: "" });
@@ -53,6 +54,7 @@ createApp({
       onAir.value = await api("/api/studio/on-air");
       scrap.value = await api("/api/studio/scrap");
       power.value = await api("/api/studio/power");
+      laneClaims.value = await api("/api/studio/lanes");
     }
 
     async function doLogin() {
@@ -127,7 +129,9 @@ createApp({
         const found = reels.value.find((row) => row.reel_no === form.value.reel_no);
         if (found) selectedId.value = found.id;
       } catch (error) {
+        // 晚到冲突流的 409 硬拒：刷新看板，让值机看到带号已被首达方独占。
         err.value = error.message || "推进没有完成";
+        try { await refresh(); } catch (inner) { /* 保留原始判语 */ }
       } finally {
         busy.value = false;
       }
@@ -144,7 +148,7 @@ createApp({
     });
 
     return {
-      token, user, badge, pin, err, busy, reels, onAir, scrap, power,
+      token, user, badge, pin, err, busy, reels, onAir, scrap, power, laneClaims,
       preview, selectedId, form, doLogin, logout, pick, decode, push,
     };
   },
@@ -185,7 +189,7 @@ createApp({
           @decode="decode"
           @push="push"
         ></block-deck>
-        <meter-rail :power="power" :on-air="onAir" :scrap="scrap"></meter-rail>
+        <meter-rail :power="power" :on-air="onAir" :scrap="scrap" :lane-claims="laneClaims"></meter-rail>
       </main>
     </div>
   `,

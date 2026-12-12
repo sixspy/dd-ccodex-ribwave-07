@@ -89,4 +89,6 @@ def test_architecture_is_not_the_old_feed_pair():
 
     rows = discover()
     assert [row["id"] for row in rows] == list(range(1, 16))
-    assert all(row["wired"] is False for row in rows)
+    # 切口 7（双编码器争用）按甲路径接线，其余切口保持潜伏，不许顺手打开。
+    wired_rows = {row["id"] for row in rows if row["wired"]}
+    assert wired_rows == {7}

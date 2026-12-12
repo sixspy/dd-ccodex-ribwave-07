@@ -3,6 +3,7 @@ window.MeterRail = {
     power: { type: Array, default: () => [] },
     onAir: { type: Array, default: () => [] },
     scrap: { type: Array, default: () => [] },
+    laneClaims: { type: Array, default: () => [] },
   },
   computed: {
     aired() {
@@ -15,6 +16,9 @@ window.MeterRail = {
         rows.push(slot);
       }
       return rows.slice(0, 40);
+    },
+    claims() {
+      return this.laneClaims.slice(0, 40);
     },
   },
   methods: {
@@ -30,6 +34,31 @@ window.MeterRail = {
   },
   template: `
     <aside class="rail stack-rail">
+      <section class="rail-block">
+        <header class="rail-head">
+          <p class="eyebrow">切口7 · 甲路径首达先占</p>
+          <h2>带号独占裁定</h2>
+        </header>
+        <div class="rail-scroll">
+          <article
+            v-for="claim in claims"
+            :key="claim.reel_no"
+            class="claim"
+            :class="{ clash: claim.exclusive === false }"
+          >
+            <header>
+              <strong>{{ claim.reel_no }}</strong>
+              <span class="claim-tag" :class="{ off: claim.exclusive === false }">
+                {{ claim.exclusive === false ? "双影假绿" : "独占可播" }}
+              </span>
+            </header>
+            <div class="sub">
+              {{ claim.encoder_lane }} · {{ claim.badge }} · 在播 {{ claim.air_slots }} 条
+            </div>
+          </article>
+          <p v-if="!claims.length" class="empty">还没有带号完成独占裁定</p>
+        </div>
+      </section>
       <section class="rail-block">
         <header class="rail-head"><p class="eyebrow">右轨</p><h2>发射功率针</h2></header>
         <div class="rail-scroll">

@@ -36,3 +36,19 @@ uvicorn ribwave.app:app --host 127.0.0.1 --port 15211
 - `GET /api/studio/on-air`
 - `GET /api/studio/scrap`
 - `GET /api/studio/power`
+- `GET /api/studio/lanes` 带号独占裁定（切口 7，每带号唯一编码轨）
+
+## 双编码器争用（切口 7，甲路径：首达先占）
+
+同一带号只许一台编码器入轨。首达合规组直接入正式播出册；晚到的冲突流
+（哪怕字节完全相同）当场返回 `409` 硬拒，正式播出册、废组匣、带轴时间线
+全部零增，不留废组草稿。裁定的唯一事实源是 `lane_claims.reel_no` 的唯一
+约束，进程内分带号锁只负责串行化压尾延迟，跨进程正确性只认数据库。
+方案一经选定不调头，无乙路径开关，论证见 `docs/adr-07-encoder-lane.md`。
+
+并发验收（对运行中的服务打真并发，核零双影落账与 p99 尾延迟预算）：
+
+```bash
+python scripts/stress_encoder_lane.py --base-url http://127.0.0.1:15217
+```
+
